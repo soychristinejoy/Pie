@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Easy as Pie - Summer Camp 2026</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@900&display=swap');
+
+        body { margin: 0; padding: 0; overflow: hidden; background: radial-gradient(circle, transparent 20%, #f5cdcd 20%, #f5cdcd 21%, transparent 21%, transparent 34%, #f7d6bf 34%, #f7d6bf 35%, transparent 35%), radial-gradient(circle at 50% 50%, #fcf3db, #f3cfb3); background-size: 80px 80px, 100% 100%; color: #ffffff; font-family: 'Nunito', sans-serif; user-select: none; cursor: default; }
+
+        #game-area { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+
+        #ui { position: absolute; top: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; z-index: 10; }
+        .hud-box { display: flex; align-items: center; gap: 15px; padding: 15px 35px; border-radius: 50px; font-size: 32px; font-weight: 900; box-shadow: 0 8px 0px rgba(0, 0, 0, 0.2); border: 4px solid #ffffff; }
+
+        #score-box { background-color: #2ecc71; }
+        #timer-box { background-color: #e74c3c; font-family: 'Fredoka One', sans-serif; }
+        #progress-box { background-color: #9b59b6; }
+
+        #star-icon { display: inline-block; transform-origin: center; transition: transform 0.1s; }
+        .star-zoom { animation: starZoomInLightUp 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        @keyframes starZoomInLightUp {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(3.5) rotate(20deg); filter: brightness(2.5) drop-shadow(0 0 40px #fff); }
+            100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+        }
+
+        #word-display-container { position: absolute; top: 25%; left: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none; text-align: center; width: 100%; }
+        #target-word { font-family: 'Fredoka One', sans-serif; font-size: 170px; color: #d35400; letter-spacing: 15px; text-transform: lowercase; text-shadow: 0 12px 0px #f39c12, 0 20px 30px rgba(0,0,0,0.25); transition: all 0.3s; }
+        #target-word.success { color: #2ecc71; text-shadow: 0 12px 0px #27ae60, 0 0 60px rgba(46, 204, 113, 0.6); transform: scale(1.1); }
+        #target-word.wrong { color: #ff4757; text-shadow: 0 12px 0px #c0392b, 0 0 60px rgba(231, 76, 60, 0.6); transform: scale(0.95); }
+
+        .food-target { position: absolute; width: 220px; height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; z-index: 5; transition: transform 0.1s ease; }
+        .food-graphic { font-size: 100px; line-height: 1; filter: drop-shadow(0px 8px 0px rgba(0,0,0,0.2)); }
+        .food-letter { font-family: 'Fredoka One', sans-serif; font-size: 110px; color: #ffffff; text-transform: lowercase; background-color: #11141a; border: 5px solid #ffffff; border-radius: 30px; width: 140px; height: 140px; display: flex; align-items: center; justify-content: center; margin-top: -15px; box-shadow: 0 10px 20px rgba(0,0,0,0.4); }
+        
+        .modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(44, 30, 21, 0.95); display: flex; flex-direction: column; justify-content: space-between; align-items: center; z-index: 100; text-align: center; padding: 50px 20px; box-sizing: border-box; }
+        .top-headline-block { display: flex; align-items: center; justify-content: center; gap: 20px; }
+        .modal h1 { font-family: 'Fredoka One', sans-serif; font-size: 130px; color: #f1c40f; margin: 0; text-shadow: 0 10px 0px #ba4a00, 0 15px 20px rgba(0,0,0,0.4); letter-spacing: 2px; }
+        .popping-pie { display: inline-block; animation: popAnimation 0.5s ease-in-out infinite alternate; }
+        .pie-small { font-size: 40px; } .pie-medium { font-size: 70px; } .pie-big { font-size: 100px; }
+        .d-1 { animation-delay: 0.1s; } .d-2 { animation-delay: 0.25s; } .d-3 { animation-delay: 0.4s; }
+        @keyframes popAnimation { 0% { transform: scale(0.9) rotate(-4deg); } 100% { transform: scale(1.35) rotate(6deg); } }
+        .instructions-zone { display: flex; flex-direction: column; align-items: center; gap: 40px; width: 100%; }
+        .modal p { font-size: 38px; max-width: 95vw; margin: 0; font-weight: 900; color: #ffffff; white-space: nowrap; text-shadow: 0 4px 8px rgba(0,0,0,0.6); }
+        .camp-bottom-branding { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .teachers-headline { font-family: 'Fredoka One', sans-serif; font-size: 48px; color: #ff9f43; margin: 0; text-shadow: 0 4px 0px rgba(0,0,0,0.4); }
+        .camp-subtitle { font-size: 36px; color: #ecf0f1; margin: 0; font-weight: 800; letter-spacing: 1px; text-shadow: 0 3px 6px rgba(0,0,0,0.5); }
+        .stats-summary { background: rgba(0, 0, 0, 0.3); border: 4px solid #ffffff; border-radius: 25px; padding: 25px 60px; margin-bottom: 20px; text-align: left; }
+        .stats-summary h2 { font-size: 42px; margin: 10px 0; font-family: 'Fredoka One', sans-serif; }
+        .btn { font-family: 'Fredoka One', sans-serif; background: #e67e22; color: white; border: 4px solid #ffffff; padding: 22px 100px; font-size: 44px; border-radius: 55px; cursor: pointer; box-shadow: 0 8px 0px #ba4a00, 0 15px 25px rgba(0,0,0,0.4); transition: all 0.1s ease; }
+        .btn:hover { transform: translateY(2px); box-shadow: 0 6px 0px #ba4a00; }
+    </style>
+</head>
+<body>
+
+<div id="game-area">
+    <div id="ui">
+        <div id="score-box" class="hud-box"><span id="star-icon">⭐</span> Score: <span id="score-val">0</span></div>
+        <div id="timer-box" class="hud-box">⏰ <span id="time-val">1.0</span>s</div>
+        <div id="progress-box" class="hud-box">🥧 Word: <span id="round-val">1</span>/14</div>
+    </div>
+    
+    <div id="word-display-container"><div id="target-word">ready?</div></div>
+
+    <div id="start-screen" class="modal">
+        <div class="top-headline-block">
+            <span class="popping-pie pie-small d-1">🥧</span>
+            <span class="popping-pie pie-medium d-2">🥧</span>
+            <h1>Easy as Pie</h1>
+            <span class="popping-pie pie-big d-3">🥧</span>
+            <span class="popping-pie pie-small d-2">🥧</span>
+        </div>
+        <div class="instructions-zone">
+            <p>Look at the word in the middle and tap the matching food target with the right missing letter!</p>
+            <button class="btn" onclick="startGame()">Let's bake! 🥧</button>
+        </div>
+        <div class="camp-bottom-branding">
+            <div class="teachers-headline">Teacher Christine & Teacher Jessie</div>
+            <div class="camp-subtitle">Summer Camp 2026</div>
+        </div>
+    </div>
+
+    <div id="win-screen" class="modal" style="display: none; justify-content: center; gap: 30px;">
+        <h1>Yum! Pie Baked! 🥧</h1>
+        <div class="stats-summary">
+            <h2 style="color: #2ecc71;">⭐ Total Score: <span id="final-score">0</span> / 14</h2>
+            <h2 style="color: #ff4757;">⏰ Total Time: <span id="final-time">0</span>s</h2>
+        </div>
+        <button class="btn" onclick="startGame()">Play Again! 🔄</button>
+    </div>
+</div>
+
+<script>
+    const BASE_WORDS = ["flour", "butter", "sugar", "cinnamon", "salt", "apple", "egg", "sugar"];
+    const WORD_EMOJIS = { "flour": "🌾", "butter": "🧈", "sugar": "🍬", "cinnamon": "🪵", "salt": "🧂", "apple": "🍏", "egg": "🥚" };
+    
+    let currentLevelIndex = 0, score = 0, gameActive = false, activeTargets = [], globalTimeElapsed = 1.0, lastFrameTime = 0, intermediatePause = false;
+    const gameArea = document.getElementById('game-area'), scoreVal = document.getElementById('score-val'), timeVal = document.getElementById('time-val'), roundVal = document.getElementById('round-val'), targetWord = document.getElementById('target-word'), starIcon = document.getElementById('star-icon');
+
+    function startGame() {
+        score = 0; currentLevelIndex = 0; globalTimeElapsed = 1.0;
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('win-screen').style.display = 'none';
+        gameActive = true; buildGameQueue(); loadLevel();
+        lastFrameTime = performance.now(); requestAnimationFrame(gameLoop);
+    }
+
+    function buildGameQueue() {
+        gamePlayQueue = [];
+        BASE_WORDS.forEach(w => gamePlayQueue.push(createLevelObject(w, Math.floor(Math.random()*w.length))));
+        for(let i=0; i<6; i++) gamePlayQueue.push(createLevelObject(BASE_WORDS[i%8], Math.floor(Math.random()*BASE_WORDS[i%8].length)));
+    }
+
+    function createLevelObject(word, index) {
+        let chars = word.split(''); let missingLetter = chars[index]; chars[index] = '_';
+        return { word, blankString: chars.join(''), missingLetter };
+    }
+
+    function loadLevel() {
+        if (currentLevelIndex >= 14) { endGame(); return; }
+        const data = gamePlayQueue[currentLevelIndex];
+        targetWord.textContent = data.blankString;
+        roundVal.textContent = currentLevelIndex + 1;
+        activeTargets.forEach(t => t.el.remove()); activeTargets = [];
+        generateFoodTargets(data.word, data.missingLetter);
+    }
+
+    function generateFoodTargets(wordKey, correctLetter) {
+        const letters = [correctLetter, 'a', 'b', 'c', 'd'].sort(() => Math.random() - 0.5);
+        letters.forEach(letter => {
+            const el = document.createElement('div');
+            el.className = 'food-target';
+            el.innerHTML = `<div class="food-graphic">${WORD_EMOJIS[wordKey] || "🥧"}</div><div class="food-letter">${letter}</div>`;
+            gameArea.appendChild(el);
+            const wLimit = window.innerWidth - 220, hMin = window.innerHeight * 0.35, hLimit = window.innerHeight - 240;
+            const targetObj = { 
+                el, isCorrect: letter === correctLetter, 
+                x: Math.random() * wLimit, 
+                y: Math.random() * (hLimit - hMin) + hMin, 
+                vx: (Math.random()-0.5)*6, vy: (Math.random()-0.5)*6, popped: false 
+            };
+            el.addEventListener('click', () => { if(gameActive && !intermediatePause && !targetObj.popped) onTargetClicked(targetObj); });
+            activeTargets.push(targetObj);
+        });
+    }
+
+    function gameLoop(timestamp) {
+        if (!gameActive) return;
+        let delta = (timestamp - lastFrameTime) / 1000; lastFrameTime = timestamp;
+        if (!intermediatePause) globalTimeElapsed += delta;
+        timeVal.textContent = globalTimeElapsed.toFixed(1);
+        activeTargets.forEach(t => {
+            t.x += t.vx; t.y += t.vy;
+            if (t.x < 0) { t.x = 0; t.vx *= -1; }
+            if (t.x > window.innerWidth - 220) { t.x = window.innerWidth - 220; t.vx *= -1; }
+            if (t.y < window.innerHeight * 0.35) { t.y = window.innerHeight * 0.35; t.vy *= -1; }
+            if (t.y > window.innerHeight - 240) { t.y = window.innerHeight - 240; t.vy *= -1; }
+            t.el.style.left = `${t.x}px`; t.el.style.top = `${t.y}px`;
+        });
+        requestAnimationFrame(gameLoop);
+    }
+
+    function onTargetClicked(target) {
+        target.popped = true; target.el.style.display = 'none';
+        if (target.isCorrect) {
+            score++; scoreVal.textContent = score;
+            starIcon.classList.remove('star-zoom'); void starIcon.offsetWidth; starIcon.classList.add('star-zoom');
+            handleNextStep(true);
+        } else { handleNextStep(false); }
+    }
+
+    function handleNextStep(isCorrect) {
+        intermediatePause = true; targetWord.textContent = gamePlayQueue[currentLevelIndex].word;
+        targetWord.className = isCorrect ? 'success' : 'wrong';
+        setTimeout(() => { currentLevelIndex++; intermediatePause = false; loadLevel(); }, 1200);
+    }
+
+    function endGame() { 
+        gameActive = false; 
+        document.getElementById('final-score').textContent = score;
+        document.getElementById('final-time').textContent = globalTimeElapsed.toFixed(1);
+        document.getElementById('win-screen').style.display = 'flex'; 
+    }
+</script>
+</body>
+</html>
